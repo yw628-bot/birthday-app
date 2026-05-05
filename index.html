@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Birthday Reminder</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="font-family: Arial; max-width: 500px; margin: auto; padding: 20px;">
+
+  <h2>🎂 Birthday Reminder</h2>
+
+  <input id="name" placeholder="Name" style="width: 100%; padding: 10px; margin-bottom: 10px;" />
+  <input id="date" type="date" style="width: 100%; padding: 10px; margin-bottom: 10px;" />
+
+  <button onclick="addBirthday()" style="width: 100%; padding: 10px;">Add</button>
+
+  <h3 style="margin-top: 30px;">List</h3>
+  <ul id="list"></ul>
+
+<script>
+let data = JSON.parse(localStorage.getItem("birthdays") || "[]");
+
+function save() {
+  localStorage.setItem("birthdays", JSON.stringify(data));
+}
+
+function addBirthday() {
+  const name = document.getElementById("name").value;
+  const date = document.getElementById("date").value;
+
+  if (!name || !date) return alert("Please fill both fields");
+
+  data.push({ name, date });
+  save();
+  render();
+
+  document.getElementById("name").value = "";
+  document.getElementById("date").value = "";
+}
+
+function render() {
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+
+  data.forEach((item, index) => {
+    const li = document.createElement("li");
+    li.innerHTML = `
+      ${item.name} - ${item.date}
+      <button onclick="remove(${index})">❌</button>
+    `;
+    list.appendChild(li);
+  });
+}
+
+function remove(index) {
+  data.splice(index, 1);
+  save();
+  render();
+}
+
+render();
+</script>
+
+</body>
+</html>
