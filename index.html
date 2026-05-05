@@ -1,63 +1,147 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Birthday Reminder</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <title>Birthday App</title>
+
+  <!-- Supabase SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont;
+      max-width: 500px;
+      margin: auto;
+      padding: 20px;
+      background: #f7f7f7;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      background: black;
+      color: white;
+      margin-top: 5px;
+    }
+
+    li {
+      background: white;
+      padding: 10px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      list-style: none;
+    }
+  </style>
 </head>
-<body style="font-family: Arial; max-width: 500px; margin: auto; padding: 20px;">
 
-  <h2>🎂 Birthday Reminder</h2>
+<body>
 
-  <input id="name" placeholder="Name" style="width: 100%; padding: 10px; margin-bottom: 10px;" />
-  <input id="date" type="date" style="width: 100%; padding: 10px; margin-bottom: 10px;" />
+<h2>🎂 Birthday App</h2>
 
-  <button onclick="addBirthday()" style="width: 100%; padding: 10px;">Add</button>
+<input id="name" placeholder="Name" />
+<input id="date" type="date" />
 
-  <h3 style="margin-top: 30px;">List</h3>
-  <ul id="list"></ul>
+<button onclick="addBirthday()">Add Birthday</button>
+
+<h3>List</h3>
+<ul id="list"></ul>
 
 <script>
-let data = JSON.parse(localStorage.getItem("birthdays") || "[]");
+/* =========================
+   1. CONNECT SUPABASE
+========================= */
 
-function save() {
-  localStorage.setItem("birthdays", JSON.stringify(data));
+const supabase = window.supabase.createClient(
+  "https://rvnbkednintfixgskqhe.supabase.co",  // 👈 Project URL
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...."   // 👈 anon key
+);
+
+/* =========================
+   2. LOAD DATA
+========================= */
+
+let data = [];
+
+async function loadData() {
+  const { data: rows } = await supabase
+    .from("birthdays")
+    .select("*");
+
+  data = rows || [];
+  render();
 }
 
-function addBirthday() {
+/* =========================
+   3. ADD DATA
+========================= */
+
+async function addBirthday() {
   const name = document.getElementById("name").value;
   const date = document.getElementById("date").value;
 
-  if (!name || !date) return alert("Please fill both fields");
+  if (!name || !date) {
+    alert("Please fill both fields");
+    return;
+  }
 
-  data.push({ name, date });
-  save();
-  render();
+  await supabase
+    .from("birthdays")
+    .insert([{ name, date }]);
 
   document.getElementById("name").value = "";
   document.getElementById("date").value = "";
+
+  loadData();
 }
+
+/* =========================
+   4. DELETE DATA
+========================= */
+
+async function remove(id) {
+  await supabase
+    .from("birthdays")
+    .delete()
+    .eq("id", id);
+
+  loadData();
+}
+
+/* =========================
+   5. RENDER UI
+========================= */
 
 function render() {
   const list = document.getElementById("list");
   list.innerHTML = "";
 
-  data.forEach((item, index) => {
+  data.forEach(item => {
     const li = document.createElement("li");
     li.innerHTML = `
-      ${item.name} - ${item.date}
-      <button onclick="remove(${index})">❌</button>
+      <b>${item.name}</b><br/>
+      ${item.date}
+      <button onclick="remove('${item.id}')">❌</button>
     `;
     list.appendChild(li);
   });
 }
 
-function remove(index) {
-  data.splice(index, 1);
-  save();
-  render();
-}
+/* =========================
+   6. INIT
+========================= */
 
-render();
+loadData();
+
 </script>
 
 </body>
